@@ -1,9 +1,10 @@
 package com.zifang.z.oss.core.util;
 
+import com.zifang.util.core.encrypt.ConstantTime;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
 /**
  * 预签名 URL 的签名与校验。
@@ -39,7 +40,7 @@ public final class ZOssSignature {
         if (System.currentTimeMillis() / 1000L > expiresAt) {
             return false;
         }
-        return constantTimeEquals(sign(accessKey, bucket, key, expiresAt), signature);
+        return ConstantTime.equals(sign(accessKey, bucket, key, expiresAt), signature);
     }
 
     private static String sign(String accessKey, String payload) {
@@ -60,12 +61,5 @@ public final class ZOssSignature {
 
     private static String payload(String bucket, String key, long expiresAt) {
         return bucket + "\n" + key + "\n" + expiresAt;
-    }
-
-    /**
-     * 恒定时间比较，避免按字节比对被计时侧信道逐位猜出签名
-     */
-    private static boolean constantTimeEquals(String a, String b) {
-        return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
 }
