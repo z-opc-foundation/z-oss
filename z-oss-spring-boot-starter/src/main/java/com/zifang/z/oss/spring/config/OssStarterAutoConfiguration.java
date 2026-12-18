@@ -86,13 +86,11 @@ public class OssStarterAutoConfiguration {
     }
 
     /**
-     * S3 协议后端：同一份配置同时覆盖 AWS S3 与自建 MinIO。
-     * <p>{@code @ConditionalOnClass} 是必需的 —— {@code io.minio} 在本件里是
-     * {@code optional}，只用 local 的消费方类路径上没有它，此时若仍让本配置生效
-     * 就会在类加载时 NoClassDefFoundError，而不是安静地不装配。
+     * S3 协议后端：同一份配置同时覆盖 AWS S3、MinIO、阿里云 OSS S3 兼容端点等。
+     * <p>实现基于 JDK HttpClient 自研 SigV4，不再依赖 io.minio，因此无需
+     * {@code @ConditionalOnClass} 门控，仅按 {@code oss.provider=s3} 装配。
      */
     @Configuration
-    @ConditionalOnClass(name = "io.minio.MinioClient")
     @ConditionalOnProperty(name = "oss.provider", havingValue = "s3")
     static class S3ProviderConfiguration {
 

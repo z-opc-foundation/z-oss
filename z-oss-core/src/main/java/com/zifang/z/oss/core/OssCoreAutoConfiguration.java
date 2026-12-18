@@ -2,8 +2,16 @@ package com.zifang.z.oss.core;
 
 import com.zifang.z.oss.core.backup.BackupChainProperties;
 import com.zifang.z.oss.core.backup.BackupChainService;
+import com.zifang.z.oss.core.domain.mapper.OssBucketMapper;
+import com.zifang.z.oss.core.domain.mapper.OssObjectMapper;
+import com.zifang.z.oss.core.domain.mapper.OssUserMapper;
 import com.zifang.z.oss.core.file.FileStorageService;
 import com.zifang.z.oss.core.file.impl.FileStorageServiceImpl;
+import com.zifang.z.oss.core.metadata.FileMetadataRepository;
+import com.zifang.z.oss.core.metadata.InMemoryMetadataRepository;
+import com.zifang.z.oss.core.metadata.MybatisMetadataRepository;
+import com.zifang.z.oss.core.metadata.OssMetadataProperties;
+import com.zifang.z.oss.core.metadata.OssMetadataRepository;
 import com.zifang.z.oss.core.provider.OssProvider;
 import com.zifang.z.oss.core.provider.OssProviderManager;
 import com.zifang.z.oss.core.provider.impl.AliyunOssProperties;
@@ -14,6 +22,7 @@ import com.zifang.z.oss.core.storage.FileStorageEngine;
 import com.zifang.z.oss.core.storage.FileStorageProperties;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,8 +32,10 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
 
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Z-OSS Core 自动配置（不包含 @MapperScan —— 由 web 模块的 OssModuleDataSource 负责，
@@ -52,7 +63,7 @@ import java.util.List;
         )
 )
 @EnableConfigurationProperties({FileStorageProperties.class, AliyunOssProperties.class, LocalOssProperties.class,
-        BackupChainProperties.class})
+        BackupChainProperties.class, OssMetadataProperties.class})
 public class OssCoreAutoConfiguration {
 
     private static final Logger log = LogManager.getLogger(OssCoreAutoConfiguration.class);
@@ -69,6 +80,66 @@ public class OssCoreAutoConfiguration {
         engine.setRootPath(props.getRoot());
         log.info("FileStorageEngine 初始化完成: root={}", props.getRoot());
         return engine;
+    }
+
+    // ==================== 元数据仓储（MySQL / 本地文件 / 内存） ====================
+
+    /**
+     * 元数据仓储选择：
+     * <ul>
+     *   <li>显式 {@code oss.metadata.backend=mysql/file/memory} 按其指定；</li>
+     *   <li>{@code auto}（默认）：MyBatis Mapper 可用（即有 DataSource + MapperScan）走 mysql，
+     *       否则兜底 file 本地文件仓储 —— 保证无数据库时 local / s3 Provider 仍可独立工作。</li>
+     * </ul>
+     */
+    @Bean
+    @ConditionalOnMissingBean(OssMetadataRepository.class)
+    public OssMetadataRepository ossMetadataRepository(
+            OssMetadataProperties props,
+            FileStorageProperties storageProps,
+            ObjectProvider<OssBucketMapper> bucketMapperProvider,
+            ObjectProvider<OssObjectMapper> objectMapperProvider,
+            ObjectProvider<OssUserMapper> userMapperProvider) {
+        String backend = props.getBackend() == null || props.getBackend().trim().isEmpty()
+                ? "auto" : props.getBackend().trim().toLowerCase(Locale.ROOT);
+        OssBucketMapper bucketMapper = bucketMapperProvider.getIfAvailable();
+        OssObjectMapper objectMapper = objectMapperProvider.getIfAvailable();
+        OssUserMapper userMapper = userMapperProvider.getIfAvailable();
+        boolean mysqlMappersReady = bucketMapper != null && objectMapper != null && userMapper != null;
+
+        if ("auto".equals(backend)) {
+            backend = mysqlMappersReady ? "mysql" : "file";
+        }
+        OssMetadataRepository repository;
+        switch (backend) {
+            case "mysql":
+                if (!mysqlMappersReady) {
+                    throw new IllegalStateException(
+                            "oss.metadata.backend=mysql 但当前上下文没有注册 OSS MyBatis Mapper"
+                                    + "（请配置 DataSource + OssModuleDataSource 的 @MapperScan，"
+                                    + "或改用 oss.metadata.backend=file/memory）");
+                }
+                repository = new MybatisMetadataRepository(bucketMapper, objectMapper, userMapper);
+                break;
+            case "file": {
+                String root = props.getFileRoot();
+                if (root == null || root.trim().isEmpty()) {
+                    root = Paths.get(storageProps.getRoot() == null ? "/data/oss" : storageProps.getRoot(),
+                            ".metadata").toString();
+                }
+                repository = new FileMetadataRepository(root);
+                log.info("元数据后端: file (root={})", root);
+                return repository;
+            }
+            case "memory":
+                repository = new InMemoryMetadataRepository();
+                break;
+            default:
+                throw new IllegalArgumentException("不支持的 oss.metadata.backend: " + props.getBackend()
+                        + "（可选 auto/mysql/file/memory）");
+        }
+        log.info("元数据后端: {}", backend);
+        return repository;
     }
 
     // ==================== Local Provider（默认） ====================

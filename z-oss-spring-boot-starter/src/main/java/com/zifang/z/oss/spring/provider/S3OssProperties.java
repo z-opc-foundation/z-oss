@@ -3,7 +3,7 @@ package com.zifang.z.oss.spring.provider;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * S3 协议后端配置（AWS S3 / MinIO / Ceph RGW / 任意兼容实现共用一套）
+ * S3 协议后端配置（AWS S3 / MinIO / 阿里云 OSS S3 兼容端点 / Ceph RGW 共用一套）
  * <p>
  * 前缀 {@code oss.s3}。同一组键在两种部署下含义完全一致：
  * 唯一的差别是 {@link #endpoint} 指向 AWS 官方域名还是自建主机。
@@ -28,7 +28,13 @@ public class S3OssProperties {
     private String secretKey;
 
     /**
-     * 区域。MinIO 可留空。
+     * 临时会话令牌（可选）。使用 STS / 角色扮演临时凭据时配置，
+     * 会参与 SigV4 签名并附加 {@code X-Amz-Security-Token} 头。
+     */
+    private String sessionToken;
+
+    /**
+     * 区域，SigV4 签名 scope 使用。MinIO 可留空（默认 us-east-1）。
      */
     private String region = "us-east-1";
 
@@ -43,8 +49,8 @@ public class S3OssProperties {
     private boolean pathStyleAccess = false;
 
     /**
-     * 单次 put 的分片大小（字节）。调用方未给出对象大小时用它切分，
-     * minio 客户端要求 size 未知时必须显式给 partSize。
+     * 单次 put 的分片大小（字节）。保留配置兼容；当前协议适配以临时文件方式
+     * 承载流式单次 PUT（先落盘计算 SHA-256 再签名上传），不依赖该值。
      */
     private int partSize = 10 * 1024 * 1024;
 
@@ -80,6 +86,14 @@ public class S3OssProperties {
 
     public void setSecretKey(String secretKey) {
         this.secretKey = secretKey;
+    }
+
+    public String getSessionToken() {
+        return sessionToken;
+    }
+
+    public void setSessionToken(String sessionToken) {
+        this.sessionToken = sessionToken;
     }
 
     public String getRegion() {

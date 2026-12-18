@@ -1,17 +1,18 @@
 package com.zifang.z.oss.core.domain.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zifang.z.meta.api.annotation.BizMethod;
 import com.zifang.z.oss.common.enums.BucketAcl;
 import com.zifang.z.oss.common.exception.BucketException;
 import com.zifang.z.oss.core.domain.entity.OssBucket;
 import com.zifang.z.oss.core.domain.mapper.OssBucketMapper;
 import com.zifang.z.oss.core.domain.service.IOssBucketService;
+import com.zifang.z.oss.core.domain.support.AbstractRepositoryService;
+import com.zifang.z.oss.core.metadata.OssMetadataRepository;
 import com.zifang.z.oss.core.provider.OssProvider;
 import com.zifang.z.oss.core.provider.OssProviderManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -20,17 +21,23 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 桶服务实现（基于 OssProvider）
+ * 桶服务实现（基于 OssProvider + 元数据仓储）
  */
 @Service
-public class OssBucketServiceImpl extends ServiceImpl<OssBucketMapper, OssBucket> implements IOssBucketService {
+public class OssBucketServiceImpl extends AbstractRepositoryService<OssBucket, OssBucketMapper>
+        implements IOssBucketService {
 
     private static final Logger log = LogManager.getLogger(OssBucketServiceImpl.class);
 
     private final OssProviderManager providerManager;
+    private final OssMetadataRepository metadataRepository;
 
-    public OssBucketServiceImpl(OssProviderManager providerManager) {
+    public OssBucketServiceImpl(OssProviderManager providerManager,
+                                OssMetadataRepository metadataRepository,
+                                ObjectProvider<OssBucketMapper> mapperProvider) {
+        super(OssBucket.class, mapperProvider.getIfAvailable());
         this.providerManager = providerManager;
+        this.metadataRepository = metadataRepository;
     }
 
     @Override
@@ -39,9 +46,7 @@ public class OssBucketServiceImpl extends ServiceImpl<OssBucketMapper, OssBucket
         validateBucketName(name);
 
         // 业务侧查重
-        OssBucket existBucket = this.getOne(new LambdaQueryWrapper<OssBucket>()
-                .eq(OssBucket::getName, name)
-                .eq(OssBucket::getUserId, userId));
+        OssBucket existBucket = metadataRepository.findBucket(name, userId);
         if (existBucket != null) {
             throw new BucketException("Bucket already exists: " + name);
         }
@@ -65,13 +70,13 @@ public class OssBucketServiceImpl extends ServiceImpl<OssBucketMapper, OssBucket
             throw new BucketException("创建桶失败: " + e.getMessage());
         }
 
-        // 写 DB
+        // 写元数据
         OssBucket bucket = new OssBucket();
         bucket.setName(name);
         bucket.setUserId(userId);
         bucket.setRegion("default");
         bucket.setAcl(BucketAcl.PRIVATE.getCode());
-        this.save(bucket);
+        metadataRepository.saveBucket(bucket);
 
         return bucket;
     }
@@ -92,22 +97,19 @@ public class OssBucketServiceImpl extends ServiceImpl<OssBucketMapper, OssBucket
 
         // 硬删而不是逻辑删：物理目录已经没了，留一行 deleted=1 的记录只会
         // 把同名桶永久堵死（唯一键 uk_name_user 冲突，第二次删又会撞）。
-        baseMapper.hardDeleteById(bucket.getId());
+        metadataRepository.deleteBucketById(bucket.getId());
     }
 
     @Override
     @BizMethod(name = "listUserBuckets", module = "z-oss", description = "", operation = BizMethod.Operation.QUERY)
     public List<OssBucket> listUserBuckets(Long userId) {
-        return this.list(new LambdaQueryWrapper<OssBucket>()
-                .eq(OssBucket::getUserId, userId));
+        return metadataRepository.listBuckets(userId);
     }
 
     @Override
     @BizMethod(name = "validateBucket", module = "z-oss", description = "", operation = BizMethod.Operation.ACTION)
     public OssBucket validateBucket(String name, Long userId) {
-        OssBucket bucket = this.getOne(new LambdaQueryWrapper<OssBucket>()
-                .eq(OssBucket::getName, name)
-                .eq(OssBucket::getUserId, userId));
+        OssBucket bucket = metadataRepository.findBucket(name, userId);
         if (bucket == null) {
             throw new BucketException("Bucket not found: " + name);
         }
@@ -136,7 +138,7 @@ public class OssBucketServiceImpl extends ServiceImpl<OssBucketMapper, OssBucket
             bucket.setPolicy(policy);
         }
 
-        this.updateById(bucket);
+        metadataRepository.updateBucket(bucket);
         return bucket;
     }
 
@@ -165,6 +167,3 @@ public class OssBucketServiceImpl extends ServiceImpl<OssBucketMapper, OssBucket
         }
     }
 }
-
-
-

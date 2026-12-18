@@ -1,28 +1,41 @@
 package com.zifang.z.oss.core.domain.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.zifang.util.core.lang.RandomUtil;
 import com.zifang.z.meta.api.annotation.BizMethod;
 import com.zifang.z.oss.common.exception.OssException;
 import com.zifang.z.oss.core.domain.entity.OssUser;
 import com.zifang.z.oss.core.domain.mapper.OssUserMapper;
 import com.zifang.z.oss.core.domain.service.IOssUserService;
+import com.zifang.z.oss.core.domain.support.AbstractRepositoryService;
+import com.zifang.z.oss.core.metadata.OssMetadataRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
-
 /**
- * 用户服务实现
+ * 用户服务实现（元数据仓储抽象，可落 MySQL / 本地文件 / 内存）
  */
 @Service
-public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> implements IOssUserService {
+public class OssUserServiceImpl extends AbstractRepositoryService<OssUser, OssUserMapper>
+        implements IOssUserService {
+
+    private final OssMetadataRepository metadataRepository;
+
+    public OssUserServiceImpl(OssMetadataRepository metadataRepository,
+                              ObjectProvider<OssUserMapper> mapperProvider) {
+        super(OssUser.class, mapperProvider.getIfAvailable());
+        this.metadataRepository = metadataRepository;
+    }
 
     @Override
     @BizMethod(name = "getByAccessKey", module = "z-oss", description = "", operation = BizMethod.Operation.QUERY)
     public OssUser getByAccessKey(String accessKey) {
-        return this.getOne(new LambdaQueryWrapper<OssUser>()
-                .eq(OssUser::getAccessKey, accessKey));
+        return metadataRepository.findUserByAccessKey(accessKey);
+    }
+
+    @Override
+    @BizMethod(name = "getByUsername", module = "z-oss", description = "", operation = BizMethod.Operation.QUERY)
+    public OssUser getByUsername(String username) {
+        return metadataRepository.findUserByUsername(username);
     }
 
     @Override
@@ -43,7 +56,7 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
         user.setAccessKey(generateAccessKey());
         user.setSecretKey(secretKey);
         user.setStatus(1);
-        this.save(user);
+        metadataRepository.saveUser(user);
         return user;
     }
 
@@ -51,8 +64,7 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
     @BizMethod(name = "register", module = "z-oss", description = "", operation = BizMethod.Operation.CREATE)
     public OssUser register(String username, String password) {
         // 检查用户名是否已存在
-        OssUser existUser = this.getOne(new LambdaQueryWrapper<OssUser>()
-                .eq(OssUser::getUsername, username));
+        OssUser existUser = metadataRepository.findUserByUsername(username);
         if (existUser != null) {
             throw new OssException(400, "Username already exists");
         }
@@ -63,7 +75,7 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
         user.setAccessKey(generateAccessKey());
         user.setSecretKey(password); // 实际生产中应该加密存储
         user.setStatus(1);
-        this.save(user);
+        metadataRepository.saveUser(user);
         return user;
     }
 
@@ -71,8 +83,7 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
     @BizMethod(name = "login", module = "z-oss", description = "", operation = BizMethod.Operation.ACTION)
     public OssUser login(String username, String password) {
         // 根据用户名查询用户
-        OssUser user = this.getOne(new LambdaQueryWrapper<OssUser>()
-                .eq(OssUser::getUsername, username));
+        OssUser user = metadataRepository.findUserByUsername(username);
         if (user == null) {
             throw new OssException(401, "Invalid username or password");
         }
@@ -100,15 +111,14 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
 
         // 检查新用户名是否已被占用
         if (username != null && !username.equals(user.getUsername())) {
-            OssUser existUser = this.getOne(new LambdaQueryWrapper<OssUser>()
-                    .eq(OssUser::getUsername, username));
+            OssUser existUser = metadataRepository.findUserByUsername(username);
             if (existUser != null) {
                 throw new OssException(400, "Username already exists");
             }
             user.setUsername(username);
         }
 
-        this.updateById(user);
+        metadataRepository.updateUser(user);
         return user;
     }
 
@@ -123,7 +133,7 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
         // 生成新的AK/SK
         user.setAccessKey(generateAccessKey());
         user.setSecretKey(generateSecretKey());
-        this.updateById(user);
+        metadataRepository.updateUser(user);
         return user;
     }
 
@@ -142,7 +152,7 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
 
         // 更新密码
         user.setSecretKey(newPassword);
-        this.updateById(user);
+        metadataRepository.updateUser(user);
     }
 
     private String generateAccessKey() {
@@ -153,4 +163,3 @@ public class OssUserServiceImpl extends ServiceImpl<OssUserMapper, OssUser> impl
         return RandomUtil.uuidCompact();
     }
 }
-

@@ -14,6 +14,11 @@ public interface IOssUserService extends IService<OssUser> {
     OssUser getByAccessKey(String accessKey);
 
     /**
+     * 根据用户名获取用户（管理面身份映射用，不依赖 MyBatis-Plus lambdaQuery）
+     */
+    OssUser getByUsername(String username);
+
+    /**
      * 验证AK/SK
      */
     boolean verifyCredentials(String accessKey, String secretKey);

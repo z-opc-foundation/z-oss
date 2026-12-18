@@ -142,15 +142,6 @@
                 <version>${project.version}</version>
             </dependency>
 
-            <!-- S3 协议客户端。AWS S3 / MinIO / Ceph RGW 共用一套协议,
-                 引它而不是 aws-sdk 是为了不把 jackson/okhttp 家族拖进消费方的依赖树
-                 —— z-fleet 对 jackson 的版本口径与 aws-sdk 内置的那份会打架。 -->
-            <dependency>
-                <groupId>io.minio</groupId>
-                <artifactId>minio</artifactId>
-                <version>${minio.version}</version>
-            </dependency>
-
             <!-- z-boot-web-starter / z-boot-datasource-starter / z-util-core / aliyun-sdk-oss /
                  knife4j-openapi3-spring-boot-starter 五条 managed 条目整批删掉：父链按同样的坐标供值，
                  z-util-core 1.0.13、aliyun-sdk-oss 3.17.4、knife4j-openapi3-* 4.1.0 三组逐字同值，

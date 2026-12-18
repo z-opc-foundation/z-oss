@@ -38,14 +38,7 @@
             <artifactId>z-oss-core</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- S3 协议客户端。同一套 S3 协议同时覆盖 AWS S3 与自建 MinIO, 不必再引 aws-sdk
-             (后者会带进整个 jackson/okhttp 家族, 与 z-fleet 的 jackson 版本口径打架)。
-             optional: 只用 local / aliyun 的消费方不会被动拖进 okhttp 依赖树。 -->
-        <dependency>
-            <groupId>io.minio</groupId>
-            <artifactId>minio</artifactId>
-            <optional>true</optional>
-        </dependency>
+        <!-- S3 协议适配使用 JDK HttpClient + 自研 AWS SigV4，不再依赖 io.minio / aws-sdk。 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>

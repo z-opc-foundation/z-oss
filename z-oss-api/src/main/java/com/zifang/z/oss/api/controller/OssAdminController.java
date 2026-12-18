@@ -81,10 +81,7 @@ public class OssAdminController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("platform_username", user.getUsername());
         out.put("platform_tenant", user.getTenantCode());
-        OssUser ossUser = userService.lambdaQuery()
-                .eq(OssUser::getUsername, user.getUsername())
-                .last("LIMIT 1")
-                .one();
+        OssUser ossUser = userService.getByUsername(user.getUsername());
         out.put("provisioned", ossUser != null);
         if (ossUser != null) {
             out.put("zoss_user_id", ossUser.getId());
@@ -146,10 +143,7 @@ public class OssAdminController {
             throw new com.zifang.z.oss.common.exception.OssException(401,
                     "未取到平台登录身份（SsoContext 为空）");
         }
-        OssUser ossUser = userService.lambdaQuery()
-                .eq(OssUser::getUsername, user.getUsername())
-                .last("LIMIT 1")
-                .one();
+        OssUser ossUser = userService.getByUsername(user.getUsername());
         if (ossUser == null) {
             throw new com.zifang.z.oss.common.exception.OssException(409,
                     "平台账号 " + user.getUsername() + " 在 z-oss 未开户（z_oss_user 无此 username），"
