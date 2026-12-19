@@ -1,5 +1,7 @@
 package com.zifang.z.oss.spring.provider;
 
+import com.zifang.util.core.lang.primitive.Bytes;
+import java.util.Objects;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -57,13 +59,8 @@ public final class S3RequestSigner {
     }
 
     public static String toHex(byte[] bytes) {
-        char[] out = new char[bytes.length * 2];
-        for (int i = 0; i < bytes.length; i++) {
-            int v = bytes[i] & 0xFF;
-            out[i * 2] = HEX[v >>> 4];
-            out[i * 2 + 1] = HEX[v & 0x0F];
-        }
-        return new String(out);
+        Objects.requireNonNull(bytes, "bytes");
+        return Bytes.toHex(bytes);
     }
 
     /**

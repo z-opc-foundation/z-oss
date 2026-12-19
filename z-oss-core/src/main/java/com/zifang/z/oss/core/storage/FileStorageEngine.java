@@ -1,5 +1,7 @@
 package com.zifang.z.oss.core.storage;
 
+import com.zifang.util.core.lang.primitive.Bytes;
+import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -202,11 +204,8 @@ public class FileStorageEngine implements StorageEngine {
     }
 
     private static String toHex(byte[] digest) {
-        StringBuilder hex = new StringBuilder();
-        for (byte b : digest) {
-            hex.append(String.format("%02x", b));
-        }
-        return hex.toString();
+        Objects.requireNonNull(digest, "digest");
+        return Bytes.toHex(digest);
     }
 
     private static MessageDigest newMd5() {
