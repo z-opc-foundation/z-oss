@@ -5,6 +5,7 @@
   "type": "module",
   "description": "z-oss 独立运行壳（lead 005 §9.1 suit：自建 AppLayout + 鉴权 + manifest 路由）。不发布 npm",
   "scripts": {
+    "test": "node --test frontend-conventions.test.mjs",
     "dev": "vite",
     "build": "vite build"
   },
