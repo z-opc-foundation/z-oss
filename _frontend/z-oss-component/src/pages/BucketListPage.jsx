@@ -74,7 +74,7 @@ export default function BucketListPage() {
                 />
             )}
             {/* 桶列表 —— 走基座 ListTable（lead 008 §2 规则 2/3/4 三件套）。
-                【分页为什么这么写】原来只有 pagination={{pageSize: 20, hideOnSinglePage: true}}，
+                【分页为什么这么写】原来只有 pagination={{pageSize: 20, hideOnSinglePage: true, showSizeChanger: true}}，
                 缺 showSizeChanger / pageSizeOptions / showTotal 三项；hideOnSinglePage 还会在只有
                 一页时把分页条整个藏掉，与「列表页必须有分页」冲突 ⇒ 去掉它、补齐四件套，
                 pageSize 保留原来的 20（不顺手改成基座默认的 10）。 */}
