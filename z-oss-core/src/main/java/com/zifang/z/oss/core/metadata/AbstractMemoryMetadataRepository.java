@@ -15,7 +15,7 @@ import java.util.Map;
  * 内存态元数据仓储基类：维护三张"表"的内存副本，并模拟 MySQL 实现的
  * 自增主键、时间戳填充与逻辑删除（deleted=1）语义。
  *
- * <p>文件后端 {@link FileMetadataRepository} 继承本类，在每次变更后落盘快照。
+ * <p>文件后端 {@link FileMetadataRepository} 继承本类，在每次变更后把三张表整体写入 z-util-kv 的一个原子写批。
  */
 public abstract class AbstractMemoryMetadataRepository implements OssMetadataRepository {
 

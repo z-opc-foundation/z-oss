@@ -77,6 +77,11 @@
             <groupId>io.github.yuku123</groupId>
             <artifactId>z-util-core</artifactId>
         </dependency>
+        <!-- z-util-kv (LSM KV 引擎): file 后端元数据（桶/对象/用户）持久化 -->
+        <dependency>
+            <groupId>io.github.yuku123</groupId>
+            <artifactId>z-util-kv</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

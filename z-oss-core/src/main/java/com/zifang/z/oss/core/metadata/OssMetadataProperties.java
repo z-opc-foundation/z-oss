@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *   <li>{@code auto}（默认）：检测到可用的 DataSource + MyBatis Mapper 时走 {@code mysql}，
  *       否则自动兜底到 {@code file}（无数据库也能独立使用 local / s3 Provider）；</li>
  *   <li>{@code mysql}：强制 MyBatis-Plus + MySQL（保持既有实现兼容）；</li>
- *   <li>{@code file}：本地 JSON 文件仓储，重启可恢复；</li>
+ *   <li>{@code file}：本地 KV 仓储（z-util-kv，{@code <root>/metadata_kv/}），重启可恢复；</li>
  *   <li>{@code memory}：纯内存仓储，进程退出即丢，适合测试/临时场景。</li>
  * </ul>
  */

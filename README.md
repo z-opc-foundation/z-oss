@@ -135,7 +135,7 @@ z-oss/
 | 连接池 | Druid 1.2.23（由 `z-boot-datasource-starter` 传递带入，本仓 `druid.version` 死键已删） | 地板 / starter |
 | 数据库 | MySQL 8（`mysql-connector-j` 8.4.0，会连带 `protobuf-java` 3.25.5）；**没有 H2、没有 profile 化的内存库方案** | 地板 |
 | 对象存储 SDK | `com.aliyun.oss:aliyun-sdk-oss` 3.17.4 | 地板 |
-| 内部依赖 | `z-boot-web-starter` / `z-boot-datasource-starter` 1.0.19、`z-util-core` 1.0.14（`Result` / `ResultCode` 来自这里） | `z-boot-parent` 的兄弟仓权威表 |
+| 内部依赖 | `z-boot-web-starter` / `z-boot-datasource-starter` 1.0.19、`z-util-core` 1.0.14（`Result` / `ResultCode` 来自这里）、`z-util-kv` 1.2.22（file 后端元数据持久化：`<root>/metadata_kv/`，单条 `WriteBatch` 原子写批，旧版 `metadata.json` 首次加载自动迁移） | `z-boot-parent` 的兄弟仓权威表 / 根 POM DM |
 | 日志 | Log4j2 2.17.2（`log4j-api`/`core`/`jul`/`slf4j-impl` 四条按坐标逐条压回）；代码里 12 处 `org.apache.logging.log4j`，0 处 slf4j/logback 直用 | 根 POM |
 | 接口文档 | Knife4j `knife4j-openapi3-spring-boot-starter` 4.1.0（注意地板另有 `knife4j.version=3.0.3` 那一族，本仓用的是 openapi3 那一族） | 地板 |
 | 前端 | React 19 + antd 6 + Vite 6 + react-router-dom 7，包名 `@zifang/z-oss-frontend`（`private: true`），另引 `@yuku123/z-oss-frontend-component`、`@yuku123/z-frontend-common` | `_frontend/package.json` |
