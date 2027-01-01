@@ -7,6 +7,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * OSS应用启动类
@@ -41,6 +43,8 @@ import org.springframework.context.annotation.Import;
 @Import(OssCoreAutoConfiguration.class)
 public class ZOssApplication {
 
+    private static final Logger log = LogManager.getLogger(ZOssApplication.class);
+
     /** 本仓自己的配置文件（**不叫** application* ⇒ 宿主不会被劫持）。 */
     private static final String OWN_CONFIG_RESOURCE = "classpath:/z-oss-standalone.yml";
 
@@ -48,19 +52,19 @@ public class ZOssApplication {
         registerOwnConfigLocation();
         try {
             ApplicationContext context = SpringApplication.run(ZOssApplication.class, args);
-            System.out.println("=== Z-OSS 启动成功 ===");
-            System.out.println("总共 " + context.getBeanDefinitionCount() + " 个Bean");
+            log.info("=== Z-OSS 启动成功 ===");
+            log.info("总共 {} 个Bean", context.getBeanDefinitionCount());
         } catch (Exception e) {
             // ⚠ 2026-10-22 (TASK-20261022-011 第 7 项)：**失败必须显式**。
             //   原来这里把异常吞掉、只 println 然后**以退出码 0 结束** ⇒ 容器侧看到的是
             //   「Completed」而不是「CrashLoopBackOff」，**启动失败这件事在编排层是看不见的**。
             //   ⇒ 现在：打印明确失败信息 + **非 0 退出码**（让编排层立刻看见失败并重启/报警）。
-            System.err.println("=== 应用启动失败 ===");
-            System.err.println("原因：" + e.getClass().getName() + ": " + e.getMessage());
-            System.err.println("提示：若缺数据库地址/用户名/口令，请显式提供 "
+            log.error("=== 应用启动失败 ===");
+            log.error("原因：{}: {}", e.getClass().getName(), e.getMessage());
+            log.error("提示：若缺数据库地址/用户名/口令，请显式提供 "
                     + "SPRING_DATASOURCE_URL / SPRING_DATASOURCE_USERNAME / SPRING_DATASOURCE_PASSWORD"
                     + "（本仓不再在配置里写死库地址，见 z-oss-standalone.yml）");
-            e.printStackTrace();
+            log.error("启动异常堆栈", e);
             System.exit(1);
         }
     }

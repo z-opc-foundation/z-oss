@@ -5,6 +5,8 @@ import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.oss.api.dto.OssBucketDetailResponse;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,6 +40,8 @@ import javax.sql.DataSource;
 @RestController
 @ConditionalOnProperty(prefix = "z.oss.host", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class OssAliasController {
+
+    private static final Logger log = LogManager.getLogger(OssAliasController.class);
 
     /**
      * 列出 buckets (alias for /api/v1/bucket).
@@ -81,7 +85,7 @@ public class OssAliasController {
                 }
             }
         } catch (Exception e) {
-            // ignore — fallback to empty
+            log.warn("查询 z_oss_bucket 失败，别名列表退回空表: {}", e.toString());
         }
         return rows;
     }
@@ -112,7 +116,7 @@ public class OssAliasController {
                 return ctx.getBean(names[0], DataSource.class);
             }
         } catch (Exception e) {
-            // ignore
+            log.debug("未找到 DataSource bean: {}", e.toString());
         }
         return null;
     }
