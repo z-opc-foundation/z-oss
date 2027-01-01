@@ -456,16 +456,11 @@ public class ObjectController {
         List<OssPartInfo> infos = new java.util.ArrayList<>();
         if (parts != null) {
             for (Map<String, Object> p : parts) {
-                Object num = p.get("partNumber");
-                if (num == null) {
-                    throw new ObjectException("parts[].partNumber 必填");
-                }
                 OssPartInfo info = new OssPartInfo();
-                info.setPartNumber(((Number) num).intValue());
+                info.setPartNumber(parseRequiredInt(p.get("partNumber"), "partNumber"));
                 Object etag = p.get("etag");
                 info.setEtag(etag == null ? null : String.valueOf(etag));
-                Object size = p.get("size");
-                info.setSize(size == null ? 0L : ((Number) size).longValue());
+                info.setSize(parseLong(p.get("size"), 0L, "size"));
                 infos.add(info);
             }
         }
@@ -485,6 +480,34 @@ public class ObjectController {
         OssUser user = (OssUser) httpRequest.getAttribute(AuthenticationInterceptor.ATTR_USER);
         objectService.abortMultipart(bucketName, objectKey, uploadId, user.getId());
         return Result.success();
+    }
+
+    private static int parseRequiredInt(Object value, String field) {
+        if (value == null) {
+            throw new ObjectException("parts[]." + field + " 必填");
+        }
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        try {
+            return Integer.parseInt(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            throw new ObjectException("parts[]." + field + " 不是整数: " + value);
+        }
+    }
+
+    private static long parseLong(Object value, long defaultValue, String field) {
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        try {
+            return Long.parseLong(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            throw new ObjectException("parts[]." + field + " 不是整数: " + value);
+        }
     }
 
     // ==================== 转换方法 ====================

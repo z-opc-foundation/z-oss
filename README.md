@@ -245,10 +245,9 @@ java -jar z-oss-api/target/z-oss-api-1.0.4-exec.jar
 ### 建库
 
 DDL 只有 SQL 文件，没有 Flyway/Liquibase：
-[`_doc/002_deploy/init/db.sql`](_doc/002_deploy/init/db.sql)（建 5 张表：`oss_user`、`oss_bucket`、
-`oss_object`、`oss_part`、`oss_multipart`）与同目录的
-[`_doc/002_deploy/init/oss.sql`](_doc/002_deploy/init/oss.sql)（同一套表结构的另一份写法，
-含 AK/SK 列）。仓库根的 `sql/` 是空目录，不放东西。
+[`_doc/002_deploy/init/db.sql`](_doc/002_deploy/init/db.sql)（幂等建 5 张表：`oss_user`、`oss_bucket`、
+`oss_object`、`oss_part`、`oss_multipart`，与实体字段对齐；同时把旧库结构原地补齐，无 DROP、无硬编码种子账号）。
+仓库根的 `sql/` 是空目录，不放东西。
 
 ### 前端
 
@@ -403,7 +402,7 @@ logback-classic / logback-core / log4j-to-slf4j 会从类路径静默消失。�
 仓库根/
 ├── _deploy/Dockerfile        # 唯一的 Dockerfile；_doc/002_deploy/ 下没有 Dockerfile
 ├── sql/                      # 空目录
-└── _doc/002_deploy/init/     # 只有 db.sql + oss.sql
+└── _doc/002_deploy/init/     # 只有 db.sql
 ```
 
 没有 `docker-compose*.yml`，没有 `k8s/`，没有 `Makefile`，[`_doc/002_deploy/`](_doc/002_deploy/) 里也没有部署说明文档。
@@ -473,8 +472,7 @@ MIT，见仓库根 [`LICENSE`](LICENSE)（版权行 `Copyright (c) 2026 z-opc-fo
 - [`_doc/002_deploy/`](_doc/002_deploy/) — 部署 SQL 与运维口径:
   - [`01-backup-chain.md`](_doc/002_deploy/01-backup-chain.md) — 备份归档与滚动保留策略
   - [`init/`](_doc/002_deploy/init/)
-    - [`db.sql`](_doc/002_deploy/init/db.sql) — `oss_user` / `oss_bucket` / `oss_object` / `oss_part` / `oss_multipart` 建表
-    - [`oss.sql`](_doc/002_deploy/init/oss.sql) — 同一套表结构的另一份写法
+    - [`db.sql`](_doc/002_deploy/init/db.sql) — `oss_user` / `oss_bucket` / `oss_object` / `oss_part` / `oss_multipart` 幂等建表与旧结构对齐
 - [`_doc/003_script/`](_doc/003_script/) — 运维脚本:
   - [`build.sh`](_doc/003_script/build.sh) — 打包 + 镜像 + 容器 + 健康检查（端口/Dockerfile 路径需先修，见「部署」）
   - [`package.sh`](_doc/003_script/package.sh) — `mvn clean` + `mvn install -DskipTests=true`
@@ -483,7 +481,7 @@ MIT，见仓库根 [`LICENSE`](LICENSE)（版权行 `Copyright (c) 2026 z-opc-fo
 - `_doc/004_skill/` — AI skill 定义（目前为空目录，暂无 skill）
 
 与规范不一致、但按现状如实记录的一处：Dockerfile 在仓库根 [`_deploy/`](_deploy/) 而不是
-[`_doc/002_deploy/`](_doc/002_deploy/)。真正的 DDL 在 `_doc/002_deploy/init/`（`db.sql` / `oss.sql`）；
+[`_doc/002_deploy/`](_doc/002_deploy/)。真正的 DDL 在 `_doc/002_deploy/init/`（唯一 `db.sql`）；
 仓库根已无 `sql/` 目录（空目录 git 不跟踪，已清）。
 
 _Maintained by the z-opc-foundation organization._
